@@ -980,4 +980,49 @@ describe('btl-shortener API', () => {
     );
     expect(secondDel.status).toBe(404);
   });
+
+  it('reports active vs consumed once-link statuses via POST /api/links/status without burning active links', async () => {
+    const store = new InMemoryRedisStore();
+    const app = createApp(() => store);
+    const env = makeEnv();
+
+    await app.request(
+      '/api/shorten',
+      {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ url: 'https://example.com/once-live', expiration: 'once', customSlug: 'once-live' }),
+      },
+      env,
+    );
+
+    await app.request(
+      '/api/shorten',
+      {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ url: 'https://example.com/once-used', expiration: 'once', customSlug: 'once-used' }),
+      },
+      env,
+    );
+    expect((await app.request('/once-used', { headers: { 'user-agent': 'Mozilla/5.0 Chrome/120' } }, env)).status).toBe(302);
+
+    const statusRes = await app.request(
+      '/api/links/status',
+      {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ slugs: ['once-live', 'once-used', 'missing'] }),
+      },
+      env,
+    );
+    expect(statusRes.status).toBe(200);
+    const statusJson = (await statusRes.json()) as { statuses: Record<string, { active: boolean }> };
+    expect(statusJson.statuses['once-live']?.active).toBe(true);
+    expect(statusJson.statuses['once-used']?.active).toBe(false);
+    expect(statusJson.statuses.missing?.active).toBe(false);
+
+    // Status probe must NOT consume the still-active one-time link
+    expect((await app.request('/once-live', { headers: { 'user-agent': 'Mozilla/5.0 Chrome/120' } }, env)).status).toBe(302);
+  });
 });

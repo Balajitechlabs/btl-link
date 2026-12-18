@@ -11,7 +11,7 @@ export interface PageShellOptions {
   enableSplash?: boolean;
 }
 
-export const ASSET_VERSION = '43';
+export const ASSET_VERSION = '45';
 
 const CORNER_SHAPES: ReadonlyArray<{ kind: CornerShapeKind; className: string }> = [
   { kind: 'flower', className: 'es-bg-flower' },

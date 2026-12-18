@@ -272,9 +272,9 @@ export const STUDIO_JS = `(function initEsLinkStudio() {
 
     items.forEach((item) => {
       if (!item || typeof item.shortUrl !== 'string' || !/^https?:\\/\\//i.test(item.shortUrl)) return;
-      const expired = item.expiresAt <= Date.now();
+      const expired = Boolean(item.serverExpired) || item.expiresAt <= Date.now();
       const card = document.createElement('div');
-      card.className = 'es-history-card';
+      card.className = 'es-history-card' + (expired ? ' is-expired' : '');
 
       const top = document.createElement('div');
       top.className = 'es-history-top';
@@ -283,8 +283,12 @@ export const STUDIO_JS = `(function initEsLinkStudio() {
 
       const timerChip = document.createElement('span');
       timerChip.className = 'es-chip' + (expired ? ' expired' : '');
-      timerChip.dataset.expiresAt = String(item.expiresAt);
-      timerChip.textContent = window.esFormatDiff(item.expiresAt);
+      if (expired) {
+        timerChip.textContent = 'Expired';
+      } else {
+        timerChip.dataset.expiresAt = String(item.expiresAt);
+        timerChip.textContent = window.esFormatDiff(item.expiresAt);
+      }
       badges.appendChild(timerChip);
 
       if (item.oneTime) {
@@ -312,40 +316,97 @@ export const STUDIO_JS = `(function initEsLinkStudio() {
       };
       top.append(badges, delBtn);
 
-      const sUrl = document.createElement('div');
-      sUrl.className = 'es-result-url es-history-url';
-      sUrl.textContent = item.shortUrl;
-
       const oUrl = document.createElement('div');
       oUrl.className = 'es-history-orig';
       oUrl.textContent = item.originalUrl;
 
-      const acts = document.createElement('div');
-      acts.className = 'es-btn-group';
-      const cBtn = makeSegAction('content_copy', 'Copy', 'button');
-      cBtn.onclick = () => window.esCopyText(item.shortUrl, 'Copied!');
+      if (expired) {
+        const unlinked = document.createElement('div');
+        unlinked.className = 'es-history-unlinked';
+        unlinked.textContent = 'Short link expired and unlinked';
+        card.append(top, unlinked, oUrl);
+      } else {
+        const sUrl = document.createElement('div');
+        sUrl.className = 'es-result-url es-history-url';
+        sUrl.textContent = item.shortUrl;
 
-      const iLink = makeSegAction('visibility', 'Inspect', 'a', {
-        href: item.shortUrl + '+',
-        target: '_blank',
-        rel: 'noopener',
-      });
+        const acts = document.createElement('div');
+        acts.className = 'es-btn-group';
+        const cBtn = makeSegAction('content_copy', 'Copy', 'button');
+        cBtn.onclick = () => window.esCopyText(item.shortUrl, 'Copied!');
 
-      const qBtn = makeSegAction('qr_code_2', 'QR', 'button');
-      qBtn.onclick = () => openQrModal(item.shortUrl);
+        const iLink = makeSegAction('visibility', 'Inspect', 'a', {
+          href: item.shortUrl + '+',
+          target: '_blank',
+          rel: 'noopener',
+        });
 
-      acts.append(cBtn, iLink, qBtn);
-      card.append(top, sUrl, oUrl, acts);
+        const qBtn = makeSegAction('qr_code_2', 'QR', 'button');
+        qBtn.onclick = () => openQrModal(item.shortUrl);
+
+        acts.append(cBtn, iLink, qBtn);
+        card.append(top, sUrl, oUrl, acts);
+      }
       list.appendChild(card);
     });
   }
 
+  async function syncHistoryStatuses() {
+    const items = loadRecentLinks();
+    const candidates = items.filter((item) => item && !item.serverExpired && item.expiresAt > Date.now() && typeof item.shortUrl === 'string');
+    if (!candidates.length) return;
+
+    const slugToUrl = new Map();
+    candidates.forEach((item) => {
+      try {
+        const slug = new URL(item.shortUrl).pathname.split('/').filter(Boolean)[0] || '';
+        if (slug) slugToUrl.set(slug, item.shortUrl);
+      } catch {
+        // Ignore malformed local history URL
+      }
+    });
+    if (!slugToUrl.size) return;
+
+    try {
+      const res = await fetch('/api/links/status', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ slugs: [...slugToUrl.keys()].slice(0, 25) }),
+      });
+      if (!res.ok) return;
+      const data = await res.json();
+      const statuses = (data && data.statuses) || {};
+      let changed = false;
+      const updated = loadRecentLinks().map((item) => {
+        try {
+          const slug = new URL(item.shortUrl).pathname.split('/').filter(Boolean)[0] || '';
+          const st = slug ? statuses[slug] : null;
+          if (st && st.active === false && !item.serverExpired) {
+            changed = true;
+            return Object.assign({}, item, { serverExpired: true });
+          }
+        } catch {
+          // Ignore invalid URL
+        }
+        return item;
+      });
+      if (changed) {
+        saveRecentLinks(updated);
+        renderRecentLinks();
+      }
+    } catch {
+      // Ignore offline status probe failure
+    }
+  }
+
   setInterval(() => {
+    let needsRerender = false;
     document.querySelectorAll('[data-expires-at]').forEach((el) => {
       const label = window.esFormatDiff(Number(el.dataset.expiresAt));
       el.textContent = label;
-      el.classList.toggle('expired', label === 'Expired');
+      if (label === 'Expired') needsRerender = true;
     });
+    if (needsRerender) renderRecentLinks();
   }, 1000);
 
   document.getElementById('clear-history-btn').addEventListener('click', () => {
@@ -355,6 +416,10 @@ export const STUDIO_JS = `(function initEsLinkStudio() {
     window.esShowToast('History cleared');
   });
   renderRecentLinks();
+  syncHistoryStatuses();
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) syncHistoryStatuses();
+  });
 
   // Render SVG QR codes through local /api/qr with no external CDN requests.
   const openQrModal = window.esBindQrModal();

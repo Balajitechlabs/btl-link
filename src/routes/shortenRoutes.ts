@@ -396,4 +396,62 @@ export function registerShortenRoutes(
       return c.json({ error: 'Failed to delete short link from database.' }, 500);
     }
   });
+
+  app.post('/api/links/status', async (c) => {
+    const config = resolveAppConfig(c.env, c.req.url);
+    let body: { slugs?: unknown };
+    try {
+      const rawText = await c.req.text();
+      if (rawText.length > 4096) {
+        return c.json({ error: 'Request payload is too large.' }, 413);
+      }
+      body = JSON.parse(rawText) as { slugs?: unknown };
+    } catch {
+      return c.json({ error: 'Invalid JSON request body.' }, 400);
+    }
+
+    const rawSlugs = Array.isArray(body.slugs) ? body.slugs : [];
+    const validSlugs: string[] = [];
+    const seen = new Set<string>();
+    for (const candidate of rawSlugs) {
+      if (typeof candidate !== 'string') continue;
+      const check = validateCustomSlug(candidate, config.reservedAliases, config.maxSlugLength);
+      if (check.ok && !seen.has(check.slug)) {
+        seen.add(check.slug);
+        validSlugs.push(check.slug);
+        if (validSlugs.length >= 25) break;
+      }
+    }
+
+    if (validSlugs.length === 0) {
+      return c.json({ statuses: {} });
+    }
+
+    let store: RedisStore;
+    try {
+      store = storeFactory(c.env);
+    } catch {
+      return c.json({ error: 'Shortener database is temporarily unavailable.' }, 503);
+    }
+
+    try {
+      const now = Date.now();
+      const entries = await Promise.all(
+        validSlugs.map(async (slug) => {
+          const item = await store.getLink(`link:${slug}`);
+          const active = Boolean(item && item.expiresAt > now);
+          return [
+            slug,
+            {
+              active,
+              ...(item && active ? { expiresAt: item.expiresAt, oneTime: Boolean(item.oneTime) } : {}),
+            },
+          ] as const;
+        }),
+      );
+      return c.json({ statuses: Object.fromEntries(entries) });
+    } catch {
+      return c.json({ error: 'Failed to check link statuses.' }, 500);
+    }
+  });
 }

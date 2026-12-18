@@ -4,7 +4,7 @@ export const APP_CSS = `@font-face {
   font-weight: 1 1000;
   font-stretch: 100% 150%;
   font-display: swap;
-  src: url("/assets/fonts/google-sans-flex.woff2?v=43") format("woff2");
+  src: url("/assets/fonts/google-sans-flex.woff2?v=45") format("woff2");
 }
 
 ::view-transition-old(root),
@@ -1510,6 +1510,11 @@ input:focus {
 .es-history-badges { display: flex; gap: 6px; align-items: center; }
 .es-history-del { width: 30px; height: 30px; border-radius: 10px; }
 .es-history-url { font-size: .94rem; }
+.es-history-unlinked {
+  font-size: .84rem;
+  font-weight: 500;
+  color: var(--es-err-ink);
+}
 .es-history-orig {
   font-size: .78rem;
   color: var(--es-text-soft);
