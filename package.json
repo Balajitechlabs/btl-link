@@ -1,0 +1,29 @@
+{
+  "name": "btl-shortener",
+  "version": "1.0.0",
+  "description": "Auto-expiring URL shortener running on Cloudflare Workers and Upstash Redis.",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "cf dev",
+    "build": "cf build",
+    "deploy": "cf deploy",
+    "typegen": "cf workers types",
+    "typecheck": "tsc --noEmit",
+    "test": "bun test",
+    "sync:assets": "bun scripts/sync-assets.ts"
+  },
+  "dependencies": {
+    "@upstash/redis": "^1.41.1",
+    "hono": "^5.0.3",
+    "qrcode-generator": "^2.0.4"
+  },
+  "devDependencies": {
+    "@cloudflare/vite-plugin": "^2.2.0",
+    "@cloudflare/workers-types": "^5.20261217.1",
+    "cf": "^1.1.0",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.4"
+  }
+}
