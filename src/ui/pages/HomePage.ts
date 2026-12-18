@@ -255,7 +255,7 @@ export function renderHomePage(
       </div>
       <a class="es-app-pill-card" href="${escapeHtml(config.companionUrl)}" target="_blank" rel="noopener">
         <span class="es-app-pill-badge">
-          <img src="/favicon.svg" alt="${escapeHtml(config.companionTitle)}" width="26" height="26" loading="lazy" />
+          <img src="/assets/essentials.svg" alt="${escapeHtml(config.companionTitle)}" width="26" height="26" loading="lazy" />
         </span>
         <span class="es-app-pill-text">
           <span class="es-app-pill-title">${escapeHtml(config.companionTitle)}</span>

@@ -9,7 +9,7 @@ import type { Env } from '../types';
 import { EFFECTS_JS } from '../ui/assets/effectsClient';
 import { STUDIO_JS } from '../ui/assets/studioClient';
 import { APP_CSS } from '../ui/assets/styles';
-import { renderEsLinkFaviconSvg } from '../ui/components/BrandLogo';
+import { renderEsLinkFaviconSvg, renderEssentialsCompanionSvg } from '../ui/components/BrandLogo';
 
 const textEncoder = new TextEncoder();
 
@@ -64,6 +64,11 @@ export function registerAssetRoutes(app: Hono<{ Bindings: Env }>) {
 
   app.get('/favicon.svg', (c) => {
     const svg = renderEsLinkFaviconSvg('#111111', '#ffffff');
+    return respondWithEtag(c, svg, 'image/svg+xml; charset=utf-8');
+  });
+
+  app.get('/assets/essentials.svg', (c) => {
+    const svg = renderEssentialsCompanionSvg('#111111', '#ffffff');
     return respondWithEtag(c, svg, 'image/svg+xml; charset=utf-8');
   });
 

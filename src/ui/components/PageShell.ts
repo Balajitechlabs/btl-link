@@ -11,7 +11,7 @@ export interface PageShellOptions {
   enableSplash?: boolean;
 }
 
-export const ASSET_VERSION = '40';
+export const ASSET_VERSION = '41';
 
 const CORNER_SHAPES: ReadonlyArray<{ kind: CornerShapeKind; className: string }> = [
   { kind: 'flower', className: 'es-bg-flower' },
@@ -109,7 +109,7 @@ export function renderPageShell(
         </a>
         <div class="es-footer-actions">
           <a class="es-footer-pill" href="${escapeHtml(config.companionRepoUrl)}" target="_blank" rel="noopener">
-            <img class="es-footer-ico-img" src="/favicon.svg" alt="" width="16" height="16" loading="lazy" />
+            <img class="es-footer-ico-img" src="/assets/essentials.svg" alt="" width="16" height="16" loading="lazy" />
             <span>Essentials Ecosystem</span>
           </a>
           <a class="es-footer-pill is-support" href="${escapeHtml(config.supportUrl)}" target="_blank" rel="noopener">
