@@ -1,0 +1,31 @@
+# Copy this file to ".dev.vars" for local development (`bun run dev`).
+# In production, push secrets via `cf deploy --secrets-file .dev.vars`.
+
+# Required: Upstash Redis REST credentials (must use https://)
+UPSTASH_REDIS_REST_URL="https://your-database-id.upstash.io"
+UPSTASH_REDIS_REST_TOKEN="paste-your-upstash-rest-token-here"
+
+# Optional: 16+ char secret for AES-256-GCM+HKDF encryption of standard links at rest.
+# (Passcode-protected links always encrypt with AES-256-GCM+PBKDF2 and store no plaintext URL.)
+# DATA_ENCRYPTION_KEY="generate-a-long-random-secret-string-here"
+
+# Optional routing, limits, and branding overrides
+# BASE_DOMAIN="auto"
+# DAILY_RATE_LIMIT="50"
+# LOCKDOWN_MODE="false"
+# RESERVED_SLUGS="admin,vip,root"
+# MAX_URL_LENGTH="2048"
+# MAX_SLUG_LENGTH="32"
+# DEFAULT_SLUG_LENGTH="6"
+# APP_NAME="BTL-link"
+# APP_TAGLINE="Auto-expiring short links..."
+# AUTHOR_NAME="balajitechlabs"
+# AUTHOR_URL="https://github.com/balajitechlabs"
+# REPO_URL="https://github.com/balajitechlabs/btl-link"
+# SUPPORT_URL="https://rzp.io/rzp/btl-donation"
+# THEME_ACCENT_LIGHT="#226655"
+# THEME_ACCENT_DARK="#48febd"
+# COMPANION_URL="https://sameerasw.com/essentials"
+# COMPANION_REPO_URL="https://github.com/sameerasw/essentials"
+# COMPANION_TITLE="Essentials for Android"
+# COMPANION_SUBTITLE="Shorten URLs straight from the Quick Settings tile & link sheet"

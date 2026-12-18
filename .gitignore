@@ -1,0 +1,22 @@
+# Dependencies & Build Outputs
+node_modules/
+dist/
+coverage/
+*.log
+
+# Cloudflare & Local Environment Secrets (NEVER commit these)
+.wrangler/
+.cloudflare/
+.dev.vars
+.env
+.env.*
+!.dev.vars.example
+!.env.example
+
+# Local-only Admin Control Panel (never commit to GitHub)
+admin/
+.cfignore
+
+# OS / Editor Files
+.DS_Store
+Thumbs.db
