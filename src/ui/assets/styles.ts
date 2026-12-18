@@ -4,7 +4,7 @@ export const APP_CSS = `@font-face {
   font-weight: 1 1000;
   font-stretch: 100% 150%;
   font-display: swap;
-  src: url("/assets/fonts/google-sans-flex.woff2?v=41") format("woff2");
+  src: url("/assets/fonts/google-sans-flex.woff2?v=42") format("woff2");
 }
 
 ::view-transition-old(root),
