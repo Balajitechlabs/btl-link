@@ -32,6 +32,12 @@ You can lock sensitive links behind a passcode before saving them, and one-time 
 
 <br />
 
+## Credits
+
+Built independently by [balajitechlabs](https://github.com/balajitechlabs) as the link-shortening backend for [Essentials](https://github.com/sameerasw/essentials) by [Sameera Sandakelum](https://sameerasw.com) (MIT License, Copyright 2025). The Android integration icon and ambient Material shape aesthetic are adapted under the MIT License from Essentials.
+
+<br />
+
 ---
 
 <p align="center">

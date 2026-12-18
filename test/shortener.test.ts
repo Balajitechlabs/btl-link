@@ -342,7 +342,12 @@ describe('btl-shortener API', () => {
     const favRes = await app.request('/favicon.svg', {}, autoEnv);
     expect(favRes.status).toBe(200);
     expect(favRes.headers.get('content-type')).toContain('image/svg+xml');
-    expect(await favRes.text()).toContain('<svg');
+    expect(await favRes.text()).toContain('Brand logo');
+
+    const essRes = await app.request('/assets/essentials.svg', {}, autoEnv);
+    expect(essRes.status).toBe(200);
+    expect(essRes.headers.get('content-type')).toContain('image/svg+xml');
+    expect(await essRes.text()).toContain('Essentials icon');
 
     const homeRes = await app.request('https://btl.dpdns.org/', {}, autoEnv);
     expect(homeRes.status).toBe(200);
