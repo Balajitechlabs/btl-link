@@ -58,13 +58,13 @@ function respondWithEtag(
  * and local SVG QR codes with deterministic ETag / 304 caching.
  */
 export function registerAssetRoutes(app: Hono<{ Bindings: Env }>) {
-  app.get('/favicon-dark.png', (c) => respondWithEtag(c, getFaviconDarkBytes(), 'image/png'));
-  app.get('/favicon-light.png', (c) => respondWithEtag(c, getFaviconLightBytes(), 'image/png'));
-  app.get('/favicon.ico', (c) => c.redirect('/favicon-dark.png', 302));
+  app.get('/favicon-dark.png', (c) => respondWithEtag(c, getFaviconDarkBytes(), 'image/png', 300));
+  app.get('/favicon-light.png', (c) => respondWithEtag(c, getFaviconLightBytes(), 'image/png', 300));
+  app.get('/favicon.ico', (c) => respondWithEtag(c, getFaviconDarkBytes(), 'image/png', 300));
 
   app.get('/favicon.svg', (c) => {
     const svg = renderEsLinkFaviconSvg('#111111', '#ffffff');
-    return respondWithEtag(c, svg, 'image/svg+xml; charset=utf-8');
+    return respondWithEtag(c, svg, 'image/svg+xml; charset=utf-8', 300);
   });
 
   app.get('/assets/essentials.svg', (c) => {

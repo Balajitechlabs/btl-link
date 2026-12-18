@@ -11,7 +11,7 @@ export interface PageShellOptions {
   enableSplash?: boolean;
 }
 
-export const ASSET_VERSION = '42';
+export const ASSET_VERSION = '43';
 
 const CORNER_SHAPES: ReadonlyArray<{ kind: CornerShapeKind; className: string }> = [
   { kind: 'flower', className: 'es-bg-flower' },
@@ -79,8 +79,11 @@ export function renderPageShell(
   <meta name="twitter:title" content="${escapeHtml(title)}" />
   <meta name="twitter:description" content="${escapeHtml(desc)}" />
   <meta name="twitter:image" content="${escapeHtml(ogImage)}" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=${ASSET_VERSION}" />
   <link rel="icon" type="image/png" href="/favicon-dark.png?v=${ASSET_VERSION}" media="(prefers-color-scheme: dark)" />
   <link rel="icon" type="image/png" href="/favicon-light.png?v=${ASSET_VERSION}" media="(prefers-color-scheme: light)" />
+  <link rel="icon" type="image/png" href="/favicon-dark.png?v=${ASSET_VERSION}" />
+  <link rel="apple-touch-icon" href="/favicon-dark.png?v=${ASSET_VERSION}" />
   <link rel="stylesheet" href="/assets/styles.css?v=${ASSET_VERSION}" />
   <link rel="preload" href="/assets/fonts/google-sans-flex.woff2?v=${ASSET_VERSION}" as="font" type="font/woff2" crossorigin="anonymous" />
 </head>

@@ -339,6 +339,10 @@ describe('btl-shortener API', () => {
     expect(favLightRes.status).toBe(200);
     expect(favLightRes.headers.get('content-type')).toContain('image/png');
 
+    const favIcoRes = await app.request('/favicon.ico', {}, autoEnv);
+    expect(favIcoRes.status).toBe(200);
+    expect(favIcoRes.headers.get('content-type')).toContain('image/png');
+
     const favRes = await app.request('/favicon.svg', {}, autoEnv);
     expect(favRes.status).toBe(200);
     expect(favRes.headers.get('content-type')).toContain('image/svg+xml');
@@ -352,8 +356,11 @@ describe('btl-shortener API', () => {
     const homeRes = await app.request('https://btl.dpdns.org/', {}, autoEnv);
     expect(homeRes.status).toBe(200);
     const homeHtml = await homeRes.text();
+    expect(homeHtml).toMatch(/href="\/favicon\.svg\?v=\d+"/);
     expect(homeHtml).toMatch(/href="\/favicon-dark\.png\?v=\d+" media="\(prefers-color-scheme: dark\)"/);
     expect(homeHtml).toMatch(/href="\/favicon-light\.png\?v=\d+" media="\(prefers-color-scheme: light\)"/);
+    expect(homeHtml).toMatch(/rel="apple-touch-icon" href="\/favicon-dark\.png\?v=\d+"/);
+    expect(homeHtml).toContain('class="es-logo-glyph"');
     expect(homeHtml).toContain('property="og:title"');
     expect(homeHtml).toContain('Capabilities');
     expect(homeHtml).toContain('Built by balajitechlabs');

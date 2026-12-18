@@ -4,7 +4,7 @@ export const APP_CSS = `@font-face {
   font-weight: 1 1000;
   font-stretch: 100% 150%;
   font-display: swap;
-  src: url("/assets/fonts/google-sans-flex.woff2?v=42") format("woff2");
+  src: url("/assets/fonts/google-sans-flex.woff2?v=43") format("woff2");
 }
 
 ::view-transition-old(root),
@@ -444,7 +444,14 @@ html.es-splash-lock body {
   transition: transform .45s var(--spring), filter .35s ease;
 }
 .es-hero-logo .logo-path { fill: var(--es-accent); transition: fill .3s ease; }
-.es-hero-logo .es-petal { transform-box: view-box; transform-origin: 96px 96px; transition: transform .7s var(--spring); }
+.es-hero-logo .es-petal { transform-box: view-box; transform-origin: 96px 96px; transition: transform .7s var(--spring); animation: es-hero-petal-pulse 2.8s ease-in-out infinite; }
+.es-hero-logo .es-petal-1 { animation-delay: -1.4s; }
+.es-hero-logo .es-petal-2 { animation-delay: -1.05s; }
+.es-hero-logo .es-petal-3 { animation-delay: -0.7s; }
+.es-hero-logo .es-petal-4 { animation-delay: -0.35s; }
+.es-hero-logo .es-petal-5 { animation-delay: 0s; }
+.es-hero-logo .es-logo-frame { transform-box: view-box; transform-origin: 96px 96px; animation: es-hero-frame-sway 5.2s ease-in-out infinite; }
+.es-hero-logo .es-logo-glyph { transform-box: view-box; transform-origin: 98.5px 93.8px; animation: es-hero-b-pop 2.6s cubic-bezier(.22,1,.36,1) infinite; }
 .es-hero-logo-wrap:hover .es-hero-logo {
   transform: scale(1.06);
   filter: drop-shadow(0 14px 36px var(--es-accent-glow));
@@ -452,6 +459,21 @@ html.es-splash-lock body {
 .es-hero-logo-wrap:hover .es-petal-1 { transform: rotate(10deg); }
 .es-hero-logo-wrap:hover .es-petal-2 { transform: rotate(7deg); }
 .es-hero-logo-wrap:hover .es-petal-3 { transform: rotate(4deg); }
+
+@keyframes es-hero-petal-pulse {
+  0%, 100% { transform: scale(.98); opacity: .75; }
+  50% { transform: scale(1.06); opacity: 1; }
+}
+@keyframes es-hero-frame-sway {
+  0%, 100% { transform: rotate(-3deg) scale(1); }
+  50% { transform: rotate(3deg) scale(1.03); }
+}
+@keyframes es-hero-b-pop {
+  0%, 100% { transform: translateY(0) scale(1); }
+  20% { transform: translateY(1.8px) scale(.90); }
+  48% { transform: translateY(-2px) scale(1.09); }
+  75% { transform: translateY(0) scale(.98); }
+}
 
 .es-hero-title {
   margin: 0 0 .85rem;
@@ -1588,7 +1610,7 @@ input:focus {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .es-bg-flower, .es-dot-band, .es-top-github, .es-hero-logo-wrap, .es-hero-logo .es-petal, .es-hero-title, .es-author-pill, .es-hero-tagline, .es-studio, .es-history-wrap, .es-marquee-track, .es-divider-emblem, .es-app-pill-card, .es-back-card, .es-footer, .es-splash-logo {
+  .es-bg-flower, .es-dot-band, .es-top-github, .es-hero-logo-wrap, .es-hero-logo .es-petal, .es-hero-logo .es-logo-frame, .es-hero-logo .es-logo-glyph, .es-hero-title, .es-author-pill, .es-hero-tagline, .es-studio, .es-history-wrap, .es-marquee-track, .es-divider-emblem, .es-app-pill-card, .es-back-card, .es-footer, .es-splash-logo {
     animation: none !important;
   }
   .es-marquee-clone { display: none; }
