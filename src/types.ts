@@ -41,6 +41,8 @@ export interface StoredLink {
   oneTime?: boolean;
   /** Legacy v1 SHA-256 digest retained only for backward compatibility. */
   passcodeHash?: string;
+  /** Per-slug salted SHA-256 digest authorizing creator-only deletion via DELETE /api/links/:slug. */
+  deleteTokenHash?: string;
 }
 
 /** Storage abstraction implemented by UpstashStore (prod) and InMemoryRedisStore (tests). */

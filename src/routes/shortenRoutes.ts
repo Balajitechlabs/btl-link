@@ -1,6 +1,7 @@
 import type { Hono } from 'hono';
 import { EXPIRATION_SPECS, resolveAppConfig, type AppConfig } from '../config/appConfig';
 import { encryptUrlWithMasterKey, encryptUrlWithPasscode } from '../core/crypto';
+import { hashPasscode, isPasscodeLocked, recordPasscodeFailure, verifyPasscode } from '../core/passcode';
 import { isRateLimited } from '../core/rateLimit';
 import { generateRandomSlug, validateCustomSlug } from '../core/slugRules';
 import {
@@ -37,11 +38,12 @@ async function buildStoredLinkPayload(params: {
   slug: string;
   rawPasscode: string;
   oneTime: boolean;
+  deleteTokenHash: string;
   masterKey: string;
   createdAt: number;
   expiresAt: number;
 }): Promise<StoredLink> {
-  const { url, expiration, slug, rawPasscode, oneTime, masterKey, createdAt, expiresAt } = params;
+  const { url, expiration, slug, rawPasscode, oneTime, deleteTokenHash, masterKey, createdAt, expiresAt } = params;
 
   if (rawPasscode) {
     const encrypted = await encryptUrlWithPasscode(url, rawPasscode, slug);
@@ -51,6 +53,7 @@ async function buildStoredLinkPayload(params: {
       expiration,
       createdAt,
       expiresAt,
+      deleteTokenHash,
       ...(oneTime ? { oneTime: true } : {}),
     };
   }
@@ -63,6 +66,7 @@ async function buildStoredLinkPayload(params: {
       expiration,
       createdAt,
       expiresAt,
+      deleteTokenHash,
       ...(oneTime ? { oneTime: true } : {}),
     };
   }
@@ -72,8 +76,18 @@ async function buildStoredLinkPayload(params: {
     expiration,
     createdAt,
     expiresAt,
+    deleteTokenHash,
     ...(oneTime ? { oneTime: true } : {}),
   };
+}
+
+function generateDeleteToken(): string {
+  const bytes = new Uint8Array(24);
+  crypto.getRandomValues(bytes);
+  return btoa(String.fromCharCode(...bytes))
+    .replace(/\+/g, '-')
+    .replace(/\//g, '_')
+    .replace(/=+$/g, '');
 }
 
 /** Registers homepage, service health probe, and `POST /api/shorten` creation endpoint. */
@@ -238,15 +252,18 @@ export function registerShortenRoutes(
       const ttlSeconds = getExpirationSeconds(expiration);
       const now = Date.now();
       const expiresAt = now + ttlSeconds * 1000;
+      const deleteToken = generateDeleteToken();
       let chosenSlug: string | null = null;
 
       if (customSlug) {
+        const deleteTokenHash = await hashPasscode(deleteToken, customSlug);
         const payload = await buildStoredLinkPayload({
           url: urlCheck.url,
           expiration,
           slug: customSlug,
           rawPasscode,
           oneTime,
+          deleteTokenHash,
           masterKey,
           createdAt: now,
           expiresAt,
@@ -266,12 +283,14 @@ export function registerShortenRoutes(
           const candidate = generateRandomSlug(config.defaultSlugLength);
           if (config.reservedAliases.has(candidate.toLowerCase())) continue;
 
+          const deleteTokenHash = await hashPasscode(deleteToken, candidate);
           const payload = await buildStoredLinkPayload({
             url: urlCheck.url,
             expiration,
             slug: candidate,
             rawPasscode,
             oneTime,
+            deleteTokenHash,
             masterKey,
             createdAt: now,
             expiresAt,
@@ -303,6 +322,7 @@ export function registerShortenRoutes(
           oneTime,
           encrypted: Boolean(rawPasscode || masterKey.length >= 16),
           isPasswordProtected: Boolean(rawPasscode),
+          deleteToken,
         },
         201,
       );
@@ -315,6 +335,65 @@ export function registerShortenRoutes(
         );
       }
       return c.json({ error: 'Failed to create short link.' }, 500);
+    }
+  });
+
+  app.delete('/api/links/:slug', async (c) => {
+    const config = resolveAppConfig(c.env, c.req.url);
+    const rawSlug = c.req.param('slug');
+    const slugCheck = validateCustomSlug(rawSlug, config.reservedAliases, config.maxSlugLength);
+    if (!slugCheck.ok) {
+      return c.json({ error: slugCheck.error }, slugCheck.status);
+    }
+
+    let token = c.req.header('x-delete-token')?.trim() ?? '';
+    if (!token) {
+      try {
+        const rawText = await c.req.text();
+        if (rawText && rawText.length <= 256) {
+          const parsed = JSON.parse(rawText) as { deleteToken?: unknown };
+          if (typeof parsed.deleteToken === 'string') token = parsed.deleteToken.trim();
+        }
+      } catch {
+        // Ignore empty or non-JSON DELETE body
+      }
+    }
+    if (!token) {
+      return c.json({ error: 'Delete token is required.' }, 403);
+    }
+
+    let store: RedisStore;
+    try {
+      store = storeFactory(c.env);
+    } catch {
+      return c.json({ error: 'Shortener database is temporarily unavailable.' }, 503);
+    }
+
+    const clientIp = getClientIp((name) => c.req.header(name));
+    const slug = slugCheck.slug;
+
+    try {
+      if (await isPasscodeLocked(store, clientIp, `del:${slug}`)) {
+        return c.json({ error: 'Too many invalid delete attempts. Try again later.' }, 429);
+      }
+
+      const existing = await store.getLink(`link:${slug}`);
+      if (!existing || existing.expiresAt <= Date.now()) {
+        return c.json({ deleted: false, error: 'Short link not found or already expired.' }, 404);
+      }
+
+      if (
+        !existing.deleteTokenHash ||
+        !(await verifyPasscode(token, slug, existing.deleteTokenHash))
+      ) {
+        await recordPasscodeFailure(store, clientIp, `del:${slug}`);
+        return c.json({ error: 'Invalid delete token.' }, 403);
+      }
+
+      await store.deleteKeys(`link:${slug}`);
+      return c.json({ deleted: true, slug });
+    } catch {
+      return c.json({ error: 'Failed to delete short link from database.' }, 500);
     }
   });
 }

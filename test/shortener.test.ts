@@ -912,4 +912,72 @@ describe('btl-shortener API', () => {
     const notFoundHtml = await (await app.request('/missing-slug-check', {}, env)).text();
     expect(notFoundHtml).not.toMatch(/\sstyle="/);
   });
+
+  it('supports creator-only database deletion via deleteToken and blocks unauthorized DELETE requests', async () => {
+    const store = new InMemoryRedisStore();
+    const app = createApp(() => store);
+    const env = makeEnv();
+
+    const createRes = await app.request(
+      '/api/shorten',
+      {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', 'cf-connecting-ip': '203.0.113.10' },
+        body: JSON.stringify({
+          url: 'https://example.com/delete-me',
+          expiration: '24h',
+          customSlug: 'removable',
+        }),
+      },
+      env,
+    );
+    expect(createRes.status).toBe(201);
+    const created = (await createRes.json()) as { slug: string; deleteToken: string };
+    expect(typeof created.deleteToken).toBe('string');
+    expect(created.deleteToken.length).toBeGreaterThan(16);
+
+    const saved = await store.getLink('link:removable');
+    expect(saved?.deleteTokenHash).toBeTruthy();
+    expect(saved?.deleteTokenHash).not.toBe(created.deleteToken);
+
+    const noTokenDel = await app.request(
+      '/api/links/removable',
+      { method: 'DELETE', headers: { 'cf-connecting-ip': '203.0.113.11' } },
+      env,
+    );
+    expect(noTokenDel.status).toBe(403);
+
+    const wrongTokenDel = await app.request(
+      '/api/links/removable',
+      {
+        method: 'DELETE',
+        headers: { 'x-delete-token': 'wrong-token', 'cf-connecting-ip': '203.0.113.12' },
+      },
+      env,
+    );
+    expect(wrongTokenDel.status).toBe(403);
+    expect((await app.request('/removable', {}, env)).status).toBe(302);
+
+    const validDel = await app.request(
+      '/api/links/removable',
+      {
+        method: 'DELETE',
+        headers: { 'x-delete-token': created.deleteToken, 'cf-connecting-ip': '203.0.113.10' },
+      },
+      env,
+    );
+    expect(validDel.status).toBe(200);
+    expect(await store.getLink('link:removable')).toBeNull();
+    expect((await app.request('/removable', {}, env)).status).toBe(404);
+
+    const secondDel = await app.request(
+      '/api/links/removable',
+      {
+        method: 'DELETE',
+        headers: { 'x-delete-token': created.deleteToken, 'cf-connecting-ip': '203.0.113.10' },
+      },
+      env,
+    );
+    expect(secondDel.status).toBe(404);
+  });
 });
